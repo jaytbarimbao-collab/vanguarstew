@@ -323,3 +323,23 @@ def test_load_artifact_generic_os_error_is_handled(monkeypatch, tmp_path, capsys
     assert excinfo.value.code == 2
     err = capsys.readouterr().err
     assert "cannot read artifact" in err and "Traceback" not in err
+
+
+def test_cli_broken_symlink_exits_two(tmp_path, capsys):
+    # A dangling symlink (target missing) gets a dedicated, actionable message rather than the
+    # generic "not found" -- exit 2, no traceback.
+    link = tmp_path / "broken.json"
+    link.symlink_to(tmp_path / "nonexistent.json")
+    assert cli.run([str(link)]) == 2
+    err = capsys.readouterr().err
+    assert "broken symlink" in err and "Traceback" not in err
+
+
+def test_load_artifact_broken_symlink_is_handled(tmp_path, capsys):
+    link = tmp_path / "broken.json"
+    link.symlink_to(tmp_path / "nonexistent.json")
+    with pytest.raises(SystemExit) as excinfo:
+        cli.load_artifact(str(link))
+    assert excinfo.value.code == 2
+    err = capsys.readouterr().err
+    assert "broken symlink" in err and "Traceback" not in err

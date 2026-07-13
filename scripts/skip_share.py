@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from benchmark.skip_share import skip_share_headline, summarize_skip_share
@@ -15,10 +16,13 @@ from benchmark.skip_share import skip_share_headline, summarize_skip_share
 def load_artifact(path: str) -> dict:
     """Load a JSON-object artifact, exiting with a clear message on a bad path or bad JSON.
 
-    The common ``OSError`` subclasses are handled distinctly so the user gets an actionable
-    message instead of a raw traceback: ``FileNotFoundError`` (missing), ``PermissionError``
-    (unreadable), ``IsADirectoryError`` (a directory, not a file), and any other ``OSError``.
+    Path problems get a specific, actionable message instead of a raw traceback: a broken
+    symlink (dangling target), ``FileNotFoundError`` (missing), ``PermissionError`` (unreadable),
+    ``IsADirectoryError`` (a directory, not a file), and any other ``OSError``.
     """
+    if os.path.islink(path) and not os.path.exists(path):
+        print(f"artifact is a broken symlink (target does not exist): {path}", file=sys.stderr)
+        raise SystemExit(2) from None
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
